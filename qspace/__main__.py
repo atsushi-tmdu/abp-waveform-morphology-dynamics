@@ -9,7 +9,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from . import lactate, parameters, prepared, rhythm, sphere, temporal
+from . import af_sealed, lactate, parameters, prepared, rhythm, sphere, temporal
+from . import archive as saved_aggregate
 
 INTERFACE = Path(__file__).resolve().parent.parent / "interface"
 
@@ -46,10 +47,16 @@ def chart(component, result, output):
         if ax.lines:
             ax.legend()
     elif component == "phase":
-        for name, values in result.items():
-            ax.plot(np.arange(64) / 64, values, label=name)
+        for name in ("af", "sinus", "contrast"):
+            ax.plot(np.arange(64) / 64, result[name], label=name)
         ax.legend()
         ax.set(xlabel="Normalized phase", ylabel="Normalized RMS")
+    elif component == "r0-archive":
+        for name, series in result.items():
+            ax.plot(series["lags"], series["observed"], label=name)
+            ax.plot(series["lags"], series["rw"], "--", label=f"{name} R0")
+        ax.set(xlabel="Physical lag (min)", ylabel="Corrected weighted MSD")
+        ax.legend()
     else:
         ax.plot(np.arange(-15, 30), result["trajectory"])
         ax.set(xlabel="Minutes relative to event", ylabel="Median coordinate change")
@@ -60,7 +67,8 @@ def chart(component, result, output):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("component", choices=("cohorts", "reconstruction", "temporal", "af",
-                        "rr", "phase", "intervention", "lactate", "resampling", "sphere", "o3", "spectrum", "lactate-fold", "verify-parameters"))
+                        "rr", "phase", "intervention", "lactate", "resampling", "sphere", "o3", "spectrum", "lactate-fold", "verify-parameters", "af-sealed", "lactate-nested",
+                        "r0-archive", "ou-archive", "aggregate-table"))
     parser.add_argument("--input", type=Path, required=True)
     parser.add_argument("--parameters", type=Path)
     parser.add_argument("--predicted", type=Path)
@@ -73,13 +81,18 @@ def main():
     parser.add_argument("--plot", type=Path)
     parser.add_argument("--therapy", choices=("norepinephrine", "crystalloid"))
     parser.add_argument("--ridge", type=float)
+    parser.add_argument("--manifest", type=Path)
+    parser.add_argument("--manifest-sha256")
+    parser.add_argument("--container", type=Path)
+    parser.add_argument("--columns", nargs="+")
+    parser.add_argument("--phase-intervals", action="store_true")
     args = parser.parse_args()
     name = args.component
     basis, center = coordinates()
     if args.reference_paths < 0:
         parser.error("reference paths must be nonnegative")
-    if args.plot and name not in ("phase", "temporal", "intervention"):
-        parser.error("plot is available for phase, temporal and intervention")
+    if args.plot and name not in ("phase", "temporal", "intervention", "r0-archive"):
+        parser.error("plot is available for phase, temporal, intervention and r0-archive")
     if name == "cohorts":
         result = prepared.cohorts(json_read(args.input))
     elif name == "reconstruction":
@@ -96,6 +109,10 @@ def main():
             result = temporal.summarize(*trajectory(args.input), weight,
                             np.asarray(fixed["RW_q_D"]["values"]), np.asarray(fixed["OU_q_OU"]["values"]),
                             fixed["OU_tau"]["values"][0], args.reference_paths, np.random.default_rng(args.seed))
+    elif name == "af-sealed":
+        if not (args.container and args.manifest and args.manifest_sha256):
+            parser.error("af-sealed requires --container, --manifest and --manifest-sha256")
+        result = af_sealed.summarize(args.input, args.container, args.manifest, args.manifest_sha256)
     elif name in ("af", "rr", "phase"):
         with np.load(args.input, allow_pickle=False) as archive:
             if name == "phase":
@@ -125,6 +142,8 @@ def main():
                 pairs = [[wave - pred @ basis.T for wave, pred in zip(patient, estimate, strict=True)]
                          for patient, estimate in zip(pairs, predictions, strict=True)]
             result = rhythm.phase_rms(pairs)
+            if args.phase_intervals:
+                result.update(rhythm.phase_intervals(pairs))
     elif name == "intervention":
         with np.load(args.input, allow_pickle=False) as archive:
             result = prepared.interventions(archive["patient"], archive["q"], args.therapy)
@@ -136,6 +155,17 @@ def main():
         fields = ("train", "train_patients", "train_distances", "test", "test_patients", "test_distances")
         with np.load(args.input, allow_pickle=False) as archive:
             result = lactate.fit_fold(*(archive[key] for key in fields), args.ridge)
+    elif name == "lactate-nested":
+        with np.load(args.input, allow_pickle=False) as data:
+            result = lactate.nested(*(data[key] for key in ("m0", "m1", "admissions", "patients", "clinical_distance")))
+    elif name == "r0-archive":
+        result = saved_aggregate.r0_curves(json_read(args.input))
+    elif name == "ou-archive":
+        result = saved_aggregate.predictive_summary(json_read(args.input))
+    elif name == "aggregate-table":
+        if not args.columns:
+            parser.error("aggregate-table requires explicit approved --columns")
+        result = saved_aggregate.reviewed_table(args.input, args.columns)
     elif name == "verify-parameters":
         result = parameters.verify(args.input)
     elif name == "o3":

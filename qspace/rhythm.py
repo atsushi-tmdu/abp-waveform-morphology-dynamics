@@ -55,3 +55,19 @@ def crossfit_rr(changes, slopes):
     per_patient = slopes.mean(axis=1)
     maps = (per_patient.sum(axis=0) - per_patient) / (len(changes) - 1)
     return [[delta @ fit for delta in patient] for patient, fit in zip(changes, maps, strict=True)]
+
+
+def phase_intervals(pairs):
+    """Patient-bootstrap pointwise RMS and simultaneous AF-minus-sinus bands."""
+    moment = np.asarray([[np.mean(edges ** 2, axis=0) for edges in patient] for patient in pairs])
+    n = len(moment)
+    rng = np.random.default_rng(712808)
+    indices = rng.integers(0, n, size=(2000, n))
+    point = np.sqrt(moment.mean(axis=0))
+    draws = np.sqrt(moment[indices].mean(axis=1))
+    differences = draws[:, 0] - draws[:, 1]
+    contrast = point[0] - point[1]
+    width = np.quantile(np.max(np.abs(differences - contrast), axis=1), .95)
+    return {"pointwise_rhythm_ci": np.quantile(draws, [.025, .975], axis=0).tolist(),
+            "pointwise_contrast_ci": np.quantile(differences, [.025, .975], axis=0).tolist(),
+            "simultaneous_contrast_ci": np.stack([contrast - width, contrast + width]).tolist()}

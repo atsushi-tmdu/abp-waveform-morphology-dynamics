@@ -1,4 +1,4 @@
-# Q-space V0.44 local software pre-release candidate
+# Q-space V0.44 local final software candidate
 
 This candidate includes the frozen WF-P coordinate interface, tagged preprocessing and discovery code, aggregate Figure 1 checks, and prepared-input downstream analysis commands. The reproducibility table and companion author audit describe the tested stage and remaining source gaps.
 
@@ -40,3 +40,9 @@ Use `python -m qspace --help` for the prepared-input commands. See [input schema
 All new downstream commands operate below the acquisition or eligibility stage. Controlled-input verification covered temporal observations, the primary AF estimate and SM12. The author review packet identifies additional historical codes, controlled-file prerequisites and precise remaining gaps.
 
 The tagged WF-P code remains under its upstream MIT notice. The upstream aggregate data notice is in `upstream/DATA_LICENSE.md`. Project-wide licensing and public repository metadata are pending author selection.
+
+## Published sources and primary rhythm verification
+
+[Published source files by manuscript location](docs/PUBLIC_ANALYSIS_CROSSWALK.tsv) gives pinned file links for the upstream waveform processing, population geometry and related earlier work. [Figure 5b verification](docs/AF_PRIMARY_REPLAY.md) identifies the WF5 implementation and the results of replaying the primary patient and beat-pair selection in the controlled environment. The public-facing AF command calculates the primary contrast from prepared edges.
+
+Use [figure and table commands](docs/FIGURE_COMMANDS.md) for copyable invocations, including the primary AF sealed aggregate, archived R0 display checks, nested lactate concordance on prepared data, and clinical-table transcription. The final assembly adds synthetic verification via `python -m unittest discover -s tests`. For protected data, use the archived input manifests and preserve the distinction between starting from original records, prepared inputs and saved aggregates.
