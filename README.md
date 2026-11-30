@@ -1,6 +1,6 @@
-# Q-space V0.44 local software release candidate
+# Q-space V0.44 local software release candidate RC2
 
-This candidate covers arterial pulse preprocessing primitives, the frozen WF-P coordinate interface, and verification plots of the covariance and spectrum in Figure 1. The companion V0.44 audit identifies additional analysis and renderer sources for the authors.
+This candidate includes the frozen WF-P coordinate interface, tagged preprocessing and discovery code, aggregate Figure 1 checks, and prepared-input downstream analysis commands. The reproducibility table and companion author audit describe the tested stage and remaining source gaps.
 
 | Manuscript location | Entry point and coverage |
 |---|---|
@@ -22,4 +22,20 @@ The entry point validates the input hashes and basis, runs the upstream syntheti
 
 The default input location is `interface/`. An independently obtained copy can be supplied with `--interface DIR`. Use the matching files from [WF-P v1.0.0](https://doi.org/10.5281/zenodo.22055195), local tag commit `aea7e0076a7b8ab0fcdf8cc26bb086e34c009138`. Keep filenames and bytes unchanged. The original clinical and waveform records come from MIMIC-III v1.4, the MIMIC-III Waveform Database Matched Subset v1.0 and VitalDB v1.0.0 under their respective access rules. The verified entry point needs only the included aggregate inputs.
 
-The upstream MIT code notice and ODbL data notice are in `upstream/`. The authors must confirm licensing for the new wrapper and repository documentation and approve release metadata before publishing.
+The upstream MIT code notice and ODbL data notice are in `upstream/`. The authors must confirm licensing for the new study code and repository documentation and approve release metadata before publishing.
+
+## RC2 downstream commands
+
+Use the same Python environment as above, from the repository root. The recovery scope by manuscript figure, panel, table and method is in [the reproducibility table](docs/REPRODUCIBILITY.tsv). Run the verified public and synthetic checks in order.
+
+```sh
+python check_and_render.py --output output
+python upstream/wfp_validation1000_discovery.py --self-test
+python tests/smoke.py
+```
+
+Use `python -m qspace --help` for the prepared-input commands. See [input schemas and commands](docs/PREPARED_INPUTS.md) for the controlled workflow and expected outputs. The inputs passed to these commands must be prepared in the authorized environment. The demonstration creates its own synthetic fixtures. Its reference simulations are small and designed to test the code path.
+
+All new downstream commands operate below the acquisition or eligibility stage. Controlled-input verification covered temporal observations, the primary AF estimate and SM12. The author review packet identifies additional historical codes, controlled-file prerequisites and precise remaining gaps.
+
+The tagged WF-P code remains under its upstream MIT notice. The upstream aggregate data notice is in `upstream/DATA_LICENSE.md`. Project-wide licensing and public repository metadata are pending author selection.
