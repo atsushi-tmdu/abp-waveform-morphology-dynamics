@@ -1,4 +1,4 @@
-# Q-space V0.44 local software release candidate RC2
+# Q-space V0.44 local software pre-release candidate
 
 This candidate includes the frozen WF-P coordinate interface, tagged preprocessing and discovery code, aggregate Figure 1 checks, and prepared-input downstream analysis commands. The reproducibility table and companion author audit describe the tested stage and remaining source gaps.
 
@@ -24,7 +24,7 @@ The default input location is `interface/`. An independently obtained copy can b
 
 The upstream MIT code notice and ODbL data notice are in `upstream/`. The authors must confirm licensing for the new study code and repository documentation and approve release metadata before publishing.
 
-## RC2 downstream commands
+## Downstream commands
 
 Use the same Python environment as above, from the repository root. The recovery scope by manuscript figure, panel, table and method is in [the reproducibility table](docs/REPRODUCIBILITY.tsv). Run the verified public and synthetic checks in order.
 
@@ -32,6 +32,7 @@ Use the same Python environment as above, from the repository root. The recovery
 python check_and_render.py --output output
 python upstream/wfp_validation1000_discovery.py --self-test
 python tests/smoke.py
+python -m unittest discover -s tests -p test_round_trip.py
 ```
 
 Use `python -m qspace --help` for the prepared-input commands. See [input schemas and commands](docs/PREPARED_INPUTS.md) for the controlled workflow and expected outputs. The inputs passed to these commands must be prepared in the authorized environment. The demonstration creates its own synthetic fixtures. Its reference simulations are small and designed to test the code path.

@@ -9,7 +9,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from . import prepared, rhythm, sphere, temporal
+from . import lactate, parameters, prepared, rhythm, sphere, temporal
 
 INTERFACE = Path(__file__).resolve().parent.parent / "interface"
 
@@ -60,7 +60,7 @@ def chart(component, result, output):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("component", choices=("cohorts", "reconstruction", "temporal", "af",
-                        "rr", "phase", "intervention", "lactate", "resampling", "sphere", "o3", "spectrum"))
+                        "rr", "phase", "intervention", "lactate", "resampling", "sphere", "o3", "spectrum", "lactate-fold", "verify-parameters"))
     parser.add_argument("--input", type=Path, required=True)
     parser.add_argument("--parameters", type=Path)
     parser.add_argument("--predicted", type=Path)
@@ -71,6 +71,8 @@ def main():
     parser.add_argument("--seed", type=int, default=20261130)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--plot", type=Path)
+    parser.add_argument("--therapy", choices=("norepinephrine", "crystalloid"))
+    parser.add_argument("--ridge", type=float)
     args = parser.parse_args()
     name = args.component
     basis, center = coordinates()
@@ -125,9 +127,17 @@ def main():
             result = rhythm.phase_rms(pairs)
     elif name == "intervention":
         with np.load(args.input, allow_pickle=False) as archive:
-            result = prepared.interventions(archive["patient"], archive["q"])
+            result = prepared.interventions(archive["patient"], archive["q"], args.therapy)
     elif name == "lactate":
         result = prepared.lactate_saved(json_read(args.input))
+    elif name == "lactate-fold":
+        if args.ridge is None:
+            parser.error("lactate-fold requires the preselected --ridge penalty")
+        fields = ("train", "train_patients", "train_distances", "test", "test_patients", "test_distances")
+        with np.load(args.input, allow_pickle=False) as archive:
+            result = lactate.fit_fold(*(archive[key] for key in fields), args.ridge)
+    elif name == "verify-parameters":
+        result = parameters.verify(args.input)
     elif name == "o3":
         if not args.parameters:
             parser.error("o3 requires --parameters containing count_law")
@@ -137,7 +147,7 @@ def main():
         result = prepared.covariance_representation(np.load(args.input, allow_pickle=False))
     else:
         samples = np.load(args.input, allow_pickle=False)
-        result = {str(grid): prepared.round_trip(samples, grid) for grid in (32, 60, 64, 68, 128)}
+        result = {str(grid): prepared.round_trip(samples, grid) for grid in prepared.PHASE_GRIDS}
     if name == "temporal":
         result = {key: None if isinstance(value, float) and not np.isfinite(value) else value
                   for key, value in result.items()}

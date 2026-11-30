@@ -29,9 +29,9 @@ def main():
                 f"{i}_{j}_0": rng.normal(size=(40, size)) for i in range(5) for j in range(2)
             })
         np.save(root / "rr_slopes.npy", rng.normal(size=(5, 2, 2, 8)))
-        events = rng.normal(size=(8, 45, 8))
+        events = rng.normal(size=(24, 45, 8))
         events[0, 0] = np.nan
-        np.savez(root / "events.npz", patient=np.arange(8) % 4, q=events)
+        np.savez(root / "events.npz", patient=np.arange(24) % 12, q=events)
         (root / "rosters.json").write_text('{"a":[1,2,3],"b":[2,4]}')
         (root / "scores.json").write_text(json.dumps({
             "axes": [{"axis": "synthetic", "admissions": 10, "patients": 9, "C_M0": .5, "C_M1": .54, "Delta_C": .04}],
@@ -60,8 +60,20 @@ def main():
                    "--rr-slopes", str(root / "rr_slopes.npy"))["residual"]["N"] == 5
         assert len(run("phase", "wave_edges.npz", "--predicted", str(root / "rr_predict.npz"),
                        "--plot", str(root/"phase.png"))["contrast"]) == 64
-        assert run("intervention", "events.npz", "--plot", str(root/"intervention.png"))["trajectory_events"] == 7
+        event = run("intervention", "events.npz", "--therapy", "norepinephrine",
+                    "--plot", str(root/"intervention.png"))
+        assert event["trajectory_events"] == 23
+        assert np.asarray(event["trajectory_pointwise_ci"]).shape == (2, 45, 8)
+        assert np.asarray(event["post_pointwise_ci"]).shape == (2, 8)
         assert run("lactate", "scores.json")["axes"][0]["patients"] == 9
+        train, test = rng.normal(size=(14, 4)), rng.normal(size=(8, 4))
+        np.savez(root / "fold.npz", train=train, test=test,
+                 train_patients=np.arange(14), test_patients=np.arange(14, 22),
+                 train_distances=np.abs(train[:, 0, None] - train[None, :, 0]),
+                 test_distances=np.abs(test[:, 0, None] - test[None, :, 0]))
+        fold = run("lactate-fold", "fold.npz", "--ridge", ".01")
+        assert fold["evaluated_patients"] == 8
+        assert min(fold["weights"]) >= 0
         assert len(run("resampling", "beat.npy")) == 5
         assert run("spectrum", "wave.npy")["d95"] > 0
         np.save(root / "beat_q.npy", rng.normal(size=(32, 8)))

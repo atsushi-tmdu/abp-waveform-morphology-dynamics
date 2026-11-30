@@ -1,0 +1,7 @@
+# Supplementary Data 1 fixed temporal parameters
+
+The V0.44 manuscript cites FIXED_PARAMETERS_V0_31.json. The recovered candidate is the byte copy in the author-held V0.33 manuscript archive under source_data. Request the file from the study authors or use the authors' approved Supplementary Data 1 attachment when available. Place the copy under a controlled input directory, for example `$CONTROL/FIXED_PARAMETERS_V0_31.json`. SHA-256 for the recovered candidate is `1ed3dab73450fa03750e3896dab8e04a405de993626deec2da5954fc68420a7d`. The V0.44 final attachment itself still needs author confirmation.
+
+Run `python -m qspace verify-parameters --input "$CONTROL/FIXED_PARAMETERS_V0_31.json" --output "$CONTROL/results/parameter_receipt.json"`. The verifier checks the file hash and the little-endian float64 numeric digests of W_Q8, RW and OU diffusion vectors and tau. W_Q8 is positive definite in the frozen Q1–Q8 order. Both vectors are in Q-axis units squared per minute and tau (24.530162387197905) is in minutes.
+
+Pass the same file as `--parameters` to `qspace temporal` and `qspace sphere`. Both commands accept a separate synthetic fixture for local tests. The `o3` command uses a distinct JSON with `count_law: [a,b]`, documented in SM3 and Supplementary Note 3. It computes base covariance before the patient multiplier. Supplementary Data 1 does not provide patient-level O3 matrices or the data used to estimate the multiplier.
