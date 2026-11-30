@@ -1,0 +1,8 @@
+cff-version: 1.2.0
+message: "Please cite the version of this software used in your analysis."
+title: "Analysis code for A shared coordinate system for arterial pressure waveform morphology and dynamics"
+authors:
+  - family-names: Senda
+    given-names: Atsushi
+type: software
+license: MIT

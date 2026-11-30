@@ -1,15 +1,10 @@
-# Q-space V0.44 local final software candidate
+# Arterial pressure waveform morphology and dynamics
 
-This candidate includes the frozen WF-P coordinate interface, tagged preprocessing and discovery code, aggregate Figure 1 checks, and prepared-input downstream analysis commands. The reproducibility table and companion author audit describe the tested stage and remaining source gaps.
+Analysis code for *A shared coordinate system for arterial pressure waveform morphology and dynamics* (manuscript V0.44). A fixed basis maps each normalized arterial pulse to eight coordinates. The analyses use those coordinates to reconstruct pulse contours, follow changes in morphology over time, and compare beat-to-beat displacement during atrial fibrillation and sinus rhythm.
 
-| Manuscript location | Entry point and coverage |
-|---|---|
-| Figure 1a and 1c | `check_and_render.py` builds verification plots from the tagged cohort covariance matrices. |
-| Figure 1b and Figures 2–5 | The frozen B8 decoder and centre support the coordinate calculations. See the V0.44 audit for individual displays and remaining release gates. |
-| SM1 | `upstream/wp2_run1_development50.py` contains detection, beat resampling and morphology QC primitives. Its synthetic self-test checks implementation invariants. |
-| Supplementary Data 2 | `interface/` includes the two byte-identical tagged WF-P files. |
+## Run the first example
 
-Use Python 3.13.7. Install the listed dependencies in an isolated environment and run these commands in order.
+From the repository root, use Python 3.13.7 and the pinned dependencies.
 
 ```sh
 python3 -m venv .venv
@@ -18,31 +13,36 @@ python -m pip install -r requirements.txt
 python check_and_render.py --output output
 ```
 
-The entry point validates the input hashes and basis, runs the upstream synthetic self-test (seed 12345), and writes `output/figure1_covariance_checks.png`. The plots are aggregate numerical checks for the indicated panels. The final manuscript layouts and the cohort-level analyses require the additional sources described in the audit.
+Open `output/figure1_covariance_checks.png`. It shows the within- and between-patient phase correlations and the between-patient eigenspectrum associated with Fig. 1a,c. The command uses the cohort covariance matrices supplied in `interface/`, verifies their hashes and checks the frozen basis. It runs without patient records.
 
-The default input location is `interface/`. An independently obtained copy can be supplied with `--interface DIR`. Use the matching files from [WF-P v1.0.0](https://doi.org/10.5281/zenodo.22055195), local tag commit `aea7e0076a7b8ab0fcdf8cc26bb086e34c009138`. Keep filenames and bytes unchanged. The original clinical and waveform records come from MIMIC-III v1.4, the MIMIC-III Waveform Database Matched Subset v1.0 and VitalDB v1.0.0 under their respective access rules. The verified entry point needs only the included aggregate inputs.
+## Find an analysis
 
-The upstream MIT code notice and ODbL data notice are in `upstream/`. The authors must confirm licensing for the new study code and repository documentation and approve release metadata before publishing.
+| Manuscript result | Starting input | Calculation and instructions |
+| --- | --- | --- |
+| Fig. 1a,c and Fig. 2. Phase correlations, basis and reconstruction | Included covariance matrices for Fig. 1a,c. Authorized waveform catalogue for basis derivation, or prepared contours for reconstruction | [Waveform processing and reconstruction](docs/FIGURE_COMMANDS.md#wf-p-and-cohort-flow) |
+| Figs. 3–4. Temporal displacement and external evaluation | Patient-level coordinate trajectories, observation-error covariances and fixed temporal parameters. Saved aggregates for the archived curves | [Temporal calculations and archive readouts](docs/FIGURE_COMMANDS.md#temporal-analysis) |
+| Fig. 5. Paired AF–sinus comparison and waveform variation | Prepared eligible edges, or the frozen status ledger and segment summaries for the primary contrast. The RR-linked analysis requires its own matched inputs | [Rhythm commands](docs/FIGURE_COMMANDS.md#rhythm) and [verification of the primary patient and beat-pair selection](docs/AF_PRIMARY_REPLAY.md) |
+| Supplementary Fig. 2 and Supplementary Table 3. Intervention windows and lactate-course ordering | Eligible event windows for intervention summaries. Prepared features, clinical distances and patient grouping for nested lactate evaluation | [Intervention and lactate commands](docs/FIGURE_COMMANDS.md#interventions-and-lactate) |
+| Table 1, Extended Data and SM12. Cohorts, clinical summaries and representation checks | Prepared rosters or approved aggregate tables. Native beat samples for interpolation checks, or frozen trajectories and parameters for the spherical reference | [Cohort counts](docs/FIGURE_COMMANDS.md#wf-p-and-cohort-flow) and [clinical descriptors and sensitivity analyses](docs/FIGURE_COMMANDS.md#clinical-descriptors-and-sensitivity) |
 
-## Downstream commands
+The [figure-by-figure reproducibility table](docs/REPRODUCIBILITY.tsv) gives the starting input and verification status for each panel, table or method. It distinguishes calculations checked on frozen study inputs, implementations tested with synthetic inputs, and commands that read previously computed results. Coverage of waveform examples, density panels and final layouts is recorded there.
 
-Use the same Python environment as above, from the repository root. The recovery scope by manuscript figure, panel, table and method is in [the reproducibility table](docs/REPRODUCIBILITY.tsv). Run the verified public and synthetic checks in order.
+## Data and parameters
+
+The recordings came from MIMIC-III v1.4, the MIMIC-III Waveform Database Matched Subset v1.0 and VitalDB v1.0.0. Commands using patient-level data run in an authorized environment. Some analyses also require the study's frozen selections or derived inputs. The [input schemas](docs/PREPARED_INPUTS.md) describe their contents and file layout. The [fixed-parameter instructions](docs/FIXED_PARAMETERS.md) give the identity and verification command for the temporal parameters in Supplementary Data 1.
+
+The population centre, eight-coordinate basis and cohort covariance matrices in `interface/` come from WF-P v1.0.0. The [upstream source table](docs/PUBLIC_ANALYSIS_CROSSWALK.tsv) links to the corresponding files at fixed commits.
+
+## Test the implementation
+
+Run these commands from the repository root after the installation above. The tests create their own synthetic inputs.
 
 ```sh
-python check_and_render.py --output output
 python upstream/wfp_validation1000_discovery.py --self-test
 python tests/smoke.py
-python -m unittest discover -s tests -p test_round_trip.py
+python -m unittest discover -s tests
 ```
 
-Use `python -m qspace --help` for the prepared-input commands. See [input schemas and commands](docs/PREPARED_INPUTS.md) for the controlled workflow and expected outputs. The inputs passed to these commands must be prepared in the authorized environment. The demonstration creates its own synthetic fixtures. Its reference simulations are small and designed to test the code path.
+## Citation and licensing
 
-All new downstream commands operate below the acquisition or eligibility stage. Controlled-input verification covered temporal observations, the primary AF estimate and SM12. The author review packet identifies additional historical codes, controlled-file prerequisites and precise remaining gaps.
-
-The tagged WF-P code remains under its upstream MIT notice. The upstream aggregate data notice is in `upstream/DATA_LICENSE.md`. Project-wide licensing and public repository metadata are pending author selection.
-
-## Published sources and primary rhythm verification
-
-[Published source files by manuscript location](docs/PUBLIC_ANALYSIS_CROSSWALK.tsv) gives pinned file links for the upstream waveform processing, population geometry and related earlier work. [Figure 5b verification](docs/AF_PRIMARY_REPLAY.md) identifies the WF5 implementation and the results of replaying the primary patient and beat-pair selection in the controlled environment. The public-facing AF command calculates the primary contrast from prepared edges.
-
-Use [figure and table commands](docs/FIGURE_COMMANDS.md) for copyable invocations, including the primary AF sealed aggregate, archived R0 display checks, nested lactate concordance on prepared data, and clinical-table transcription. The final assembly adds synthetic verification via `python -m unittest discover -s tests`. For protected data, use the archived input manifests and preserve the distinction between starting from original records, prepared inputs and saved aggregates.
+Use the [software citation](CITATION.cff) when citing this repository. The analysis code and documentation written for this study are released under the [MIT License](LICENSE). The upstream WF-P code is distributed under its [MIT license](upstream/LICENSE_CODE.txt). The upstream aggregate numeric files carry the [ODbL 1.0 notice](upstream/DATA_LICENSE.md).
